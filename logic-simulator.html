@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شبیه‌ساز مدار منطقی</title>
+<meta name="claude:search" content="شبیه‌ساز مدار منطقی به زبان فارسی. دروازه‌ها، کلید، کلید SPDT، منبع ۰ و ۵ ولت، لامپ و پالس ساعت را می‌چینید، سیم‌کشی می‌کنید و جدول درستی می‌سازید. Logic circuit simulator.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--panel:#242424;--ink:#f3f3f3;--dot:#555;--hi:#ff5244;--lo:#4aa3ff;--un:#e8d24a;--sel:#ff9c00;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px 'Droid Sans',Roboto,Tahoma,sans-serif}
+.bar{flex:none;padding:6px 10px;font-weight:bold;color:#ddd;background:linear-gradient(#6b6b6b,#333);border-bottom:1px solid #111;text-shadow:0 1px 2px #000}
+button{font:inherit;white-space:nowrap;padding:8px 12px;color:#111;background:linear-gradient(#fff,#ccc 85%,#999);border:1px solid #666;border-radius:4px}
+button:active,#menu button:active{background:linear-gradient(#ffd05c,#ff8a00)}
+input{font:inherit;width:100%;padding:9px;margin-bottom:8px;border:2px solid #999;border-radius:6px;background:#fff;color:#111}
+input:focus{outline:0;border-color:var(--sel)}
+#parts{display:flex;gap:4px;padding:6px;overflow-x:auto;flex:none;background:#181818;border-bottom:1px solid #444}
+#menu{flex:none;display:grid;grid-template-columns:repeat(6,1fr);border-top:2px solid #777}
+#menu button{border-radius:0;border-width:0 0 0 1px;white-space:normal;font-size:12px;min-height:54px;padding:4px 2px;background:linear-gradient(#fdfdfd,#d0d0d0)}
+#msg{padding:4px 10px;min-height:28px;flex:none;color:#bbb}
+svg{flex:1;min-height:0;width:100%;touch-action:none;user-select:none;background:radial-gradient(#333 1px,transparent 1px) 0 0/20px 20px}
+.body{fill:var(--panel);stroke:#ddd;stroke-width:1.5}
+.sel .body{stroke:var(--sel);stroke-width:3}
+text{fill:var(--ink);font-size:12px;text-anchor:middle;pointer-events:none}
+.w{fill:none;stroke-width:3;stroke:var(--dot)}
+.h{stroke:var(--hi);fill:var(--hi)}.l{stroke:var(--lo);fill:var(--lo)}.u,.x{stroke:var(--un);fill:var(--un)}.z{stroke:var(--dot);fill:var(--dot)}
+path.w{fill:none}path.x{stroke-dasharray:5 4}path.sel{stroke:var(--sel);stroke-width:6}
+g g>:not(.body):not(.hit){pointer-events:none}
+.lead{fill:none;stroke:#ddd;stroke-width:1.5}
+.hit{fill:transparent;stroke:transparent;stroke-width:18}
+path.hit{fill:none}
+#panel{position:fixed;inset:0;overflow:auto;background:#000;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.pad{padding:10px}
+#top{display:flex;justify-content:space-between;align-items:center}#lang{padding:2px 10px}
+.item{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid #444}
+.item div{flex:1;min-width:0;overflow-wrap:anywhere}small{display:block;color:#999}
+table{border-collapse:collapse;margin:10px auto;direction:ltr}td,th{border:1px solid var(--dot);padding:3px 12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="bar" id="top"><span id="title"></span><button id="lang"></button></div>
+<nav id="parts"></nav>
+<div id="msg"></div>
+<svg id="s" direction="ltr"><g id="g"></g></svg>
+<nav id="menu"><button id="lib">کتابخانه</button><button id="tt">جدول درستی</button><button id="sym"></button><button id="del">حذف</button><button id="share"></button><button id="clear">پاک کردن</button></nav>
+<div id="panel" hidden></div>
+<script>
+const $=i=>document.getElementById(i);
+const NAMES={IN:'کلید ورودی',PSU:'منبع ۰/۵V',SPDT:'کلید SPDT',LED:'لامپ',CLK:'پالس ساعت',AND:'AND',OR:'OR',NOT:'NOT',NAND:'NAND',NOR:'NOR',XOR:'XOR',XNOR:'XNOR'};
+let en=false;try{en=localStorage.getItem('lc-lang')==='en'}catch(e){}
+const EN={"کلید ورودی": "Input", "منبع ۰/۵V": "0/5V Supply", "کلید SPDT": "SPDT", "لامپ": "Lamp", "پالس ساعت": "Clock", "نماد: استاندارد": "Symbols: Standard", "نماد: کادری": "Symbols: Box", "تداخل: دو خروجی با مقدار متفاوت به یکدیگر وصل شده‌اند.": "Conflict: outputs with different values are connected.", "مدار پایدار نمی‌شود (نوسان).": "The circuit does not settle (oscillation).", "اکنون پایهٔ دوم را لمس کنید.": "Now tap the second pin.", "برای سیم‌کشی، دو پایه را به نوبت لمس کنید.": "To wire, tap two pins in turn.", "از نوار بالا یک قطعه انتخاب کنید.": "Choose a part from the top bar.", "ابتدا یک قطعه یا سیم را انتخاب کنید.": "Select a part or wire first.", "برای پاک کردن، دکمه را دوباره لمس کنید.": "Tap the button again to clear.", "بازگشت": "Back", "جدول درستی": "Truth table", "جدول درستی برای مدار دارای پالس ساعت ساخته نمی‌شود.": "No truth table for circuits with a clock.", "مدار باید ۱ تا ۸ ورودی و دست‌کم یک لامپ داشته باشد.": "The circuit needs 1 to 8 inputs and at least one lamp.", "نوسان": "Unstable", "شناور": "Floating", "؟": "?", "تداخل": "Conflict", "؟ یعنی مقدار نامعلوم است. ستون‌های ورودی، کلیدهای ورودی و منبع‌ها هستند.": "? means unknown. Input columns are the input switches and supplies.", "کتابخانهٔ مدارها": "Circuit library", "کتابخانه": "Library", "نام مدار": "Circuit name", "ذخیرهٔ مدار فعلی": "Save current circuit", "نام مدار را بنویسید.": "Enter a circuit name.", "مدار خالی است.": "The circuit is empty.", "مداری با این نام وجود دارد. برای جایگزینی، دوباره لمس کنید.": "This name exists. Tap again to replace it.", "مدار ذخیره شد.": "Circuit saved.", "ذخیره ممکن نیست.": "Could not save.", "کتابخانه خالی است.": "The library is empty.", " قطعه": " parts", "باز کردن": "Open", "حذف": "Delete", "مطمئنید؟": "Sure?", "پاک کردن": "Clear", "شبیه‌ساز مدار منطقی": "Logic Circuit Simulator"};
+const T=s=>en&&EN[s]||s;
+const not=a=>a===null?null:1-a,and=(a,b)=>a===0||b===0?0:a===1&&b===1?1:null,or=(a,b)=>a===1||b===1?1:a===0&&b===0?0:null,xor=(a,b)=>a===null||b===null?null:a^b;
+const F={AND:and,OR:or,NOT:not,NAND:(a,b)=>not(and(a,b)),NOR:(a,b)=>not(or(a,b)),XOR:xor,XNOR:(a,b)=>not(xor(a,b))};
+const SRC={IN:1,PSU:1,CLK:1};
+const pins=t=>t==='SPDT'?[[0,24],[72,10],[72,38]]:SRC[t]?[[72,24]]:t==='LED'?[[0,24]]:t==='NOT'?[[0,24],[72,24]]:[[0,10],[0,38],[72,24]];
+let S={p:[],w:[],id:1},sel=null,pend=null,pan={x:0,y:0},drag=null,note='';
+
+function solve(){
+  const par={},find=k=>{while(par[k])k=par[k];return k},join=(a,b)=>{a=find(a);b=find(b);if(a!==b)par[a]=b};
+  S.w.forEach(([a,b])=>join(a,b));
+  S.p.forEach(c=>{if(c.t==='SPDT')join(c.id+':0',c.id+':'+(c.v?2:1))});
+  let val={};
+  const drive=()=>{val={};S.p.forEach(c=>{
+    if(!SRC[c.t]&&!F[c.t])return;
+    const k=find(c.id+':'+(pins(c.t).length-1)),v=SRC[c.t]?c.v:c.o,old=val[k];
+    val[k]=!(k in val)||old===v?v:old==='X'?'X':old===null||v===null?null:'X';
+  })};
+  const read=(c,i)=>{const v=val[find(c.id+':'+i)];return v===0||v===1?v:null};
+  let stable=false;
+  for(let n=0;n<60&&!stable;n++){
+    stable=true;
+    for(const c of S.p){if(!F[c.t])continue;drive();const o=F[c.t](read(c,0),c.t==='NOT'?0:read(c,1));if(o!==c.o){c.o=o;stable=false}}
+  }
+  drive();
+  return{stable,get:k=>val[find(k)]};
+}
+const cls=v=>v===1?'h':v===0?'l':v==='X'?'x':v===null?'u':'z';
+const pos=k=>{const[id,i]=k.split(':'),c=S.p.find(p=>p.id==id),q=pins(c.t)[i];return[c.x+q[0],c.y+q[1],q[0]?1:-1]};
+
+let real=false;try{real=localStorage.getItem('lc-sym')==='1'}catch(e){}
+function symbol(c){
+  const t=c.t,a=`class="body" data-part="${c.id}"`;
+  const d=t==='NOT'?'M14 4L58 24L14 44Z':t.endsWith('AND')?'M14 2H36C65 2 65 46 36 46H14Z':'M12 2Q42 2 58 24Q42 46 12 46Q26 24 12 2Z';
+  const x=t[0]==='X';
+  let h=`<rect class="hit" data-part="${c.id}" x="10" width="52" height="48" style="stroke:none"/>`;
+  h+=`<path class="lead" d="${t==='NOT'?'M0 24H16':x?'M0 10H11M0 38H11':'M0 10H19M0 38H19'}M58 24H72"/>`;
+  if(x)h+='<path class="lead" d="M7 2Q21 24 7 46"/>';
+  h+=`<path ${a} d="${d}"/>`;
+  if(t[0]==='N'||t==='XNOR')h+=`<circle ${a} cx="62" cy="24" r="4"/>`;
+  return h;
+}
+const symText=()=>$('sym').textContent=real?T('نماد: استاندارد'):T('نماد: کادری');
+$('sym').onclick=()=>{real=!real;try{localStorage.setItem('lc-sym',real?'1':'0')}catch(e){}symText();render()};
+symText();
+
+function render(){
+  const R=solve();let h='';
+  S.w.forEach(([a,b],i)=>{const[x,y,d]=pos(a),[X,Y,D]=pos(b),p=`M${x} ${y}C${x+40*d} ${y} ${X+40*D} ${Y} ${X} ${Y}`;
+    h+=`<path class="w ${cls(R.get(a))} ${sel&&sel.w===i?'sel':''}" d="${p}"/><path class="hit" data-wire="${i}" d="${p}"/>`});
+  S.p.forEach(c=>{
+    let label=c.t,extra='';
+    if(c.t==='IN')label=`${c.n} = ${c.v}`;
+    if(c.t==='PSU')label=`${c.n}: ${c.v?5:0}V`;
+    if(c.t==='CLK')label='CLK '+c.v;
+    if(c.t==='LED'){const v=R.get(c.id+':0');label=c.n;extra=`<circle class="${cls(v)}" cx="54" cy="24" r="10" style="fill-opacity:${v===1?1:.2}"/>`}
+    if(c.t==='SPDT'){label='';extra=`<path class="w" style="stroke:var(--ink)" d="M8 24L62 ${c.v?38:10}"/><text x="36" y="11">A</text><text x="36" y="46">B</text>`}
+    h+=`<g transform="translate(${c.x} ${c.y})" class="${sel&&sel.p===c.id?'sel':''}">${real&&F[c.t]?symbol(c):`<rect class="body" data-part="${c.id}" x="6" width="60" height="48" rx="${F[c.t]?14:5}"/>${extra}<text x="${c.t==='LED'?24:36}" y="28">${label}</text>`}`;
+    pins(c.t).forEach(([x,y],i)=>{const k=c.id+':'+i;h+=`<circle class="${cls(R.get(k))}" cx="${x}" cy="${y}" r="${pend===k?9:5}"/><circle class="hit" data-pin="${k}" cx="${x}" cy="${y}" r="7"/>`});
+    h+='</g>'});
+  $('g').innerHTML=h;
+  $('g').setAttribute('transform',`translate(${pan.x} ${pan.y})`);
+  const bad=S.w.some(w=>R.get(w[0])==='X');
+  $('msg').textContent=bad?T('تداخل: دو خروجی با مقدار متفاوت به یکدیگر وصل شده‌اند.'):!R.stable?T('مدار پایدار نمی‌شود (نوسان).'):pend?T('اکنون پایهٔ دوم را لمس کنید.'):note||(S.p.length?T('برای سیم‌کشی، دو پایه را به نوبت لمس کنید.'):T('از نوار بالا یک قطعه انتخاب کنید.'));
+  try{localStorage.setItem('lc-now',JSON.stringify(S))}catch(e){}
+}
+
+Object.keys(NAMES).forEach(t=>{const b=document.createElement('button');b.textContent=NAMES[t];b.onclick=()=>{
+  let x,y,i=0;const cols=Math.max(1,Math.floor($('s').clientWidth/110));
+  do{x=20-pan.x+(i%cols)*110;y=16-pan.y+Math.floor(i/cols)*70;i++}while(S.p.some(p=>Math.abs(p.x-x)<80&&Math.abs(p.y-y)<56));
+  let n='';if(t==='IN'||t==='PSU'||t==='LED'){let j=0;do{n=t==='LED'?'L'+(j+1):String.fromCharCode(65+j);j++}while(S.p.some(p=>p.n===n))}
+  S.p.push({id:S.id++,t,x,y,n,v:0,o:null});note='';render()};$('parts').append(b)});
+
+const svg=$('s');
+svg.onpointerdown=e=>{const d=e.target.dataset;svg.setPointerCapture(e.pointerId);
+  const c=d.part&&S.p.find(p=>p.id==d.part);
+  drag={d:{...d},c,sx:e.clientX,sy:e.clientY,bx:c?c.x:pan.x,by:c?c.y:pan.y,moved:false}};
+svg.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+  if(Math.hypot(dx,dy)>8)drag.moved=true;
+  if(!drag.moved||drag.d.pin)return;
+  const o=drag.c||pan;o.x=drag.bx+dx;o.y=drag.by+dy;render()};
+svg.onpointercancel=()=>drag=null;
+svg.onpointerup=()=>{if(!drag)return;const{d,c,moved}=drag;drag=null;if(moved)return;note='';
+  if(d.pin){if(!pend)pend=d.pin;else{if(pend!==d.pin&&!S.w.some(w=>w.includes(pend)&&w.includes(d.pin)))S.w.push([pend,d.pin]);pend=null}sel=null}
+  else if(c){sel={p:c.id};if(c.t==='IN'||c.t==='PSU'||c.t==='SPDT')c.v^=1;pend=null}
+  else if(d.wire){sel={w:+d.wire};pend=null}
+  else sel=pend=null;
+  render()};
+
+$('del').onclick=()=>{if(!sel){note=T('ابتدا یک قطعه یا سیم را انتخاب کنید.')}else if(sel.p){S.p=S.p.filter(p=>p.id!==sel.p);S.w=S.w.filter(w=>!w.some(k=>k.split(':')[0]==sel.p))}else S.w.splice(sel.w,1);sel=pend=null;render()};
+let armed=0;
+$('clear').onclick=()=>{if(Date.now()-armed<3000){S={p:[],w:[],id:1};sel=pend=null;pan={x:0,y:0};note='';armed=0}else{armed=Date.now();note=T('برای پاک کردن، دکمه را دوباره لمس کنید.')}render()};
+
+function panel(title){const p=$('panel');p.innerHTML='';p.hidden=false;p.scrollTop=0;
+  const bar=el('div',title,p);bar.className='bar';const b=el('button',T('بازگشت'),bar);b.style.float=en?'right':'left';b.onclick=()=>p.hidden=true;
+  const pad=el('div','',p);pad.className='pad';return pad}
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+$('tt').onclick=()=>{
+  const p=panel(T('جدول درستی')),ins=S.p.filter(c=>c.t==='IN'||c.t==='PSU'),outs=S.p.filter(c=>c.t==='LED');
+  if(S.p.some(c=>c.t==='CLK'))return el('p',T('جدول درستی برای مدار دارای پالس ساعت ساخته نمی‌شود.'),p);
+  if(!ins.length||!outs.length||ins.length>8)return el('p',T('مدار باید ۱ تا ۸ ورودی و دست‌کم یک لامپ داشته باشد.'),p);
+  const keep=S.p.map(c=>[c.v,c.o]),t=el('table','',p),head=el('tr','',t);
+  [...ins,...outs].forEach(c=>el('th',c.n,head));
+  for(let r=0;r<1<<ins.length;r++){
+    ins.forEach((c,i)=>c.v=r>>(ins.length-1-i)&1);S.p.forEach(c=>c.o=null);
+    const R=solve(),row=el('tr','',t);
+    ins.forEach(c=>el('td',c.v,row));
+    outs.forEach(c=>{const v=R.get(c.id+':0');el('td',!R.stable?T('نوسان'):v===undefined?T('شناور'):v===null?T('؟'):v==='X'?T('تداخل'):v,row)});
+  }
+  S.p.forEach((c,i)=>[c.v,c.o]=keep[i]);
+  el('p',T('؟ یعنی مقدار نامعلوم است. ستون‌های ورودی، کلیدهای ورودی و منبع‌ها هستند.'),p);
+};
+const saves=()=>{try{return JSON.parse(localStorage.getItem('lc-saves'))||{}}catch(e){return{}}};
+const store=o=>{try{localStorage.setItem('lc-saves',JSON.stringify(o));return true}catch(e){return false}};
+function library(msg=''){
+  const p=panel(T('کتابخانهٔ مدارها')),o=saves();let over='';
+  const input=el('input','',p);input.placeholder=T('نام مدار');input.value=S.name||'';
+  const add=el('button',T('ذخیرهٔ مدار فعلی'),p),status=el('p',msg,p);
+  add.onclick=()=>{const n=input.value.trim();
+    if(!n)return status.textContent=T('نام مدار را بنویسید.');
+    if(!S.p.length)return status.textContent=T('مدار خالی است.');
+    if(o[n]&&over!==n){over=n;return status.textContent=T('مداری با این نام وجود دارد. برای جایگزینی، دوباره لمس کنید.')}
+    S.name=n;o[n]={...S,date:Date.now()};
+    if(store(o))library(T('مدار ذخیره شد.'));else status.textContent=T('ذخیره ممکن نیست.')};
+  const names=Object.keys(o).sort((a,b)=>(o[b].date||0)-(o[a].date||0));
+  if(!names.length)el('p',T('کتابخانه خالی است.'),p);
+  names.forEach(n=>{const c=o[n],row=el('div','',p);row.className='item';
+    const info=el('div',n,row);el('small',c.p.length+T(' قطعه')+(c.date?' • '+new Date(c.date).toLocaleDateString(en?'en-GB':'fa-IR'):''),info);
+    el('button',T('باز کردن'),row).onclick=()=>{S={...c,name:n};sel=pend=null;pan={x:0,y:0};note='';$('panel').hidden=true;render()};
+    const d=el('button',T('حذف'),row);d.onclick=()=>{if(d.textContent===T('حذف'))return d.textContent=T('مطمئنید؟');delete o[n];store(o);library()}});
+}
+$('lib').onclick=()=>library();
+
+try{const s=JSON.parse(localStorage.getItem('lc-now'));if(s&&s.p)S=s}catch(e){}
+setInterval(()=>{const c=S.p.filter(p=>p.t==='CLK');if(c.length&&$('panel').hidden&&!drag){c.forEach(p=>p.v^=1);render()}},700);
+Object.assign(EN,{'اشتراک':'Share','اشتراک‌گذاری مدار':'Share circuit','اشتراک به صورت عکس':'Share as image','اشتراک با پیوند':'Share as link','دریافت مدار':'Open a received circuit','پیوند دریافتی را اینجا بچسبانید':'Paste the received link here','باز کردن مدار':'Open circuit','پیوند نامعتبر است.':'The link is not valid.','کپی':'Copy','ارسال':'Send','کپی شد.':'Copied.','برای ذخیره، انگشت را روی تصویر نگه دارید.':'Press and hold the image to save it.','مدار دریافتی جایگزین مدار فعلی می‌شود.':'The received circuit will replace the current one.'});
+const WEB='https://amireza2010.github.io/logicsim-web/';
+function pack(){
+  const ids=S.p.map(p=>p.id),end=k=>{const[i,n]=k.split(':');return[ids.indexOf(+i),+n]};
+  const o={p:S.p.map(c=>[c.t,Math.round(c.x),Math.round(c.y),c.v,c.n||'']),w:S.w.map(([a,b])=>[...end(a),...end(b)])};
+  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function unpack(text){
+  try{
+    const code=text.trim().split('#c=').pop().replace(/-/g,'+').replace(/_/g,'/');
+    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code),c=>c.charCodeAt(0))));
+    const p=o.p.map(([t,x,y,v,n],i)=>{if(!Object.hasOwn(NAMES,t)||!Number.isFinite(x)||!Number.isFinite(y)||!/^[A-Z0-9]{0,4}$/.test(n))throw 0;return{id:i+1,t,x,y,v:v?1:0,n,o:null}});
+    const end=(i,n)=>{if(!Number.isInteger(i)||!Number.isInteger(n)||!p[i]||!pins(p[i].t)[n])throw 0;return p[i].id+':'+n};
+    return{p,w:o.w.map(([i,a,j,b])=>[end(i,a),end(j,b)]),id:p.length+1};
+  }catch(e){return null}
+}
+function use(c){S=c;sel=pend=null;pan={x:0,y:0};note='';$('panel').hidden=true;render()}
+function shareImage(){
+  sel=pend=null;render();
+  const g=$('g'),b=g.getBBox(),x=b.x-15,y=b.y-15,w=b.width+30,h=b.height+30,k=Math.min(2,2000/Math.max(w,h));
+  const copy=g.cloneNode(true),from=g.querySelectorAll('*'),to=copy.querySelectorAll('*');
+  from.forEach((e,i)=>{const c=getComputedStyle(e);['fill','stroke','stroke-width','stroke-dasharray','fill-opacity','font-size','font-family','text-anchor'].forEach(n=>to[i].style.setProperty(n,c.getPropertyValue(n)))});
+  copy.querySelectorAll('.hit').forEach(e=>e.remove());copy.removeAttribute('transform');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*k}" height="${h*k}" viewBox="${x} ${y} ${w} ${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000"/>${new XMLSerializer().serializeToString(copy)}</svg>`;
+  const img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;cv.getContext('2d').drawImage(img,0,0);
+    const data=cv.toDataURL('image/png');
+    if(window.Android)return Android.image(data.split(',')[1]);
+    const p=panel(T('اشتراک به صورت عکس')),view=el('img','',p);view.src=data;view.style.maxWidth='100%';
+    el('p',T('برای ذخیره، انگشت را روی تصویر نگه دارید.'),p);
+    cv.toBlob(blob=>{const files=[new File([blob],'circuit.png',{type:'image/png'})];
+      if(navigator.canShare&&navigator.canShare({files}))el('button',T('ارسال'),p).onclick=()=>navigator.share({files}).catch(()=>{})});
+  };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function shareMenu(){
+  const p=panel(T('اشتراک‌گذاری مدار'));
+  if(S.p.length){
+    el('button',T('اشتراک به صورت عکس'),p).onclick=shareImage;
+    el('p',T('اشتراک با پیوند'),p);
+    const url=(location.host.endsWith('github.io')?location.origin+location.pathname:WEB)+'#c='+pack();
+    const box=el('input','',p);box.readOnly=true;box.value=url;box.dir='ltr';
+    const copy=el('button',T('کپی'),p);copy.onclick=()=>{box.select();if(document.execCommand('copy'))copy.textContent=T('کپی شد.')};
+    if(window.Android||navigator.share)el('button',T('ارسال'),p).onclick=()=>window.Android?Android.text(url):navigator.share({text:url}).catch(()=>{});
+  }else el('p',T('مدار خالی است.'),p);
+  el('p',T('دریافت مدار'),p);
+  const input=el('input','',p);input.placeholder=T('پیوند دریافتی را اینجا بچسبانید');
+  const open=el('button',T('باز کردن مدار'),p),status=el('p','',p);
+  open.onclick=()=>{const c=unpack(input.value);if(c&&c.p.length)use(c);else status.textContent=T('پیوند نامعتبر است.')};
+}
+function incoming(){
+  if(!location.hash.startsWith('#c='))return;
+  const c=unpack(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(!c){note=T('پیوند نامعتبر است.');return render()}
+  if(!S.p.length)return use(c);
+  const p=panel(T('دریافت مدار'));el('p',T('مدار دریافتی جایگزین مدار فعلی می‌شود.'),p);el('button',T('باز کردن مدار'),p).onclick=()=>use(c);
+}
+window.onhashchange=incoming;
+$('share').onclick=shareMenu;
+function relabel(){
+  const h=document.documentElement;h.lang=en?'en':'fa';h.dir=en?'ltr':'rtl';
+  document.title=$('title').textContent=T('شبیه‌ساز مدار منطقی');
+  [...$('parts').children].forEach((b,i)=>b.textContent=T(Object.values(NAMES)[i]));
+  Object.entries({lib:'کتابخانه',tt:'جدول درستی',del:'حذف',clear:'پاک کردن',share:'اشتراک'}).forEach(([k,v])=>$(k).textContent=T(v));
+  $('lang').textContent=en?'فارسی':'English';symText();
+}
+$('lang').onclick=()=>{en=!en;try{localStorage.setItem('lc-lang',en?'en':'fa')}catch(e){}note='';relabel();render()};
+relabel();render();incoming();
+</script>
+</body>
+</html>

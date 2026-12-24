@@ -1,0 +1,133 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/ir/logic/sim
+          cp ./*.html app/src/main/assets/index.html
+
+          echo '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' | base64 -d > key.p12
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+            repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+            repositories { google(); mavenCentral() }
+          }
+          include ':app'
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'ir.logic.sim'
+            compileSdk 34
+            signingConfigs {
+              fixed {
+                storeFile file('../key.p12')
+                storeType 'pkcs12'
+                storePassword 'android'
+                keyAlias 'k'
+                keyPassword 'android'
+              }
+            }
+            buildTypes { debug { signingConfig signingConfigs.fixed } }
+            defaultConfig {
+              applicationId 'ir.logic.sim'
+              minSdk 29
+              targetSdk 34
+              versionCode 1
+              versionName '1.0'
+            }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="شبیه‌ساز منطقی"
+                android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/ir/logic/sim/MainActivity.java <<'EOF'
+          package ir.logic.sim;
+
+          import android.app.Activity;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import android.widget.Toast;
+          import java.io.OutputStream;
+
+          public class MainActivity extends Activity {
+            @Override
+            protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              WebView web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.addJavascriptInterface(this, "Android");
+              setContentView(web);
+              web.loadUrl("file:///android_asset/index.html");
+            }
+
+            @JavascriptInterface
+            public void text(String link) {
+              share(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link));
+            }
+
+            @JavascriptInterface
+            public void image(String data) {
+              try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, "circuit-" + System.currentTimeMillis() + ".png");
+                v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/LogicSim");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                  out.write(Base64.decode(data, Base64.DEFAULT));
+                }
+                share(new Intent(Intent.ACTION_SEND).setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+              } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show());
+              }
+            }
+
+            private void share(Intent intent) {
+              runOnUiThread(() -> startActivity(Intent.createChooser(intent, null)));
+            }
+          }
+          EOF
+      - name: Build
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: logic-simulator-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
